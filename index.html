@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Portal</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #090B17;
+      --surface: #0F122A;
+      --border:  #181C42;
+      --amber:   #F5A623;
+      --blue:    #4FBFFF;
+      --text:    #DDE1F5;
+      --muted:   #555A84;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .portal {
+      flex: 1;
+      width: 100%;
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 56px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 52px;
+    }
+
+    .site-eyebrow {
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 14px;
+    }
+
+    .site-title {
+      font-family: 'Courier New', monospace;
+      font-size: clamp(40px, 7vw, 72px);
+      font-weight: 700;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .site-title .dot { color: var(--amber); }
+
+    .site-sub {
+      margin-top: 18px;
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 38ch;
+      line-height: 1.6;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .game-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      outline: none;
+    }
+
+    .game-card:hover,
+    .game-card:focus-visible {
+      transform: translateY(-5px);
+      border-color: var(--amber);
+      box-shadow: 0 12px 40px rgba(245,166,35,0.13);
+    }
+
+    .card-canvas {
+      display: block;
+      width: 100%;
+      height: 190px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-body {
+      padding: 22px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-tag {
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .card-name {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .card-desc {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-top: 2px;
+    }
+
+    .card-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      padding: 8px 18px;
+      border: 1px solid var(--amber);
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--amber);
+      width: fit-content;
+      transition: background 0.14s, color 0.14s;
+    }
+
+    .game-card:hover .card-cta,
+    .game-card:focus-visible .card-cta {
+      background: var(--amber);
+      color: var(--bg);
+    }
+
+    .site-footer {
+      padding: 20px 24px;
+      text-align: center;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    #overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .overlay-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.14s, color 0.14s;
+    }
+
+    .back-btn:hover { border-color: var(--amber); color: var(--amber); }
+    .back-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+    .overlay-game-label {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .overlay-game-label b { color: var(--text); font-weight: 600; }
+
+    #game-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<div class="portal">
+  <header>
+    <p class="site-eyebrow">// game portal</p>
+    <h1 class="site-title">PLAY<span class="dot">.</span>HERE</h1>
+    <p class="site-sub">Все игры в одном месте. Просто выбери и играй.</p>
+  </header>
+
+  <main class="games-grid">
+
+    <div class="game-card" tabindex="0" role="button"
+         aria-label="Открыть Ping Pong"
+         onclick="openGame('ping-pong','Ping Pong')"
+         onkeydown="if(event.key==='Enter'||event.key===' ')openGame('ping-pong','Ping Pong')">
+      <canvas class="card-canvas" id="cv-ping" height="190"></canvas>
+      <div class="card-body">
+        <span class="card-tag">Аркада · 2 игрока</span>
+        <h2 class="card-name">Ping Pong</h2>
+        <p class="card-desc">Классический теннис один на один. Отбивай мяч, не давай сопернику шанса.</p>
+        <span class="card-cta">▶ Играть</span>
+      </div>
+    </div>
+
+    <div class="game-card" tabindex="0" role="button"
+         aria-label="Открыть Bumper Business"
+         onclick="openGame('bumper-business','Bumper Business')"
+         onkeydown="if(event.key==='Enter'||event.key===' ')openGame('bumper-business','Bumper Business')">
+      <canvas class="card-canvas" id="cv-bump" height="190"></canvas>
+      <div class="card-body">
+        <span class="card-tag">Аркада · 1 игрок</span>
+        <h2 class="card-name">Bumper Business</h2>
+        <p class="card-desc">Врезайся, толкайся, зарабатывай. В этом бизнесе побеждает тот, кто наглее.</p>
+        <span class="card-cta">▶ Играть</span>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">// 2 games · Phaser 3 · built with love</footer>
+</div>
+
+<div id="overlay">
+  <div class="overlay-bar">
+    <button class="back-btn" onclick="closeGame()">← Назад</button>
+    <span class="overlay-game-label">Сейчас играешь: <b id="overlay-title"></b></span>
+  </div>
+  <iframe id="game-frame" src="" title="game"></iframe>
+</div>
+
+<script>
+  const GAMES = {
+    'ping-pong':       './ping-pong/index.html',
+    'bumper-business': './bumper-business/index.html',
+  };
+
+  function openGame(id, name) {
+    document.getElementById('overlay-title').textContent = name;
+    document.getElementById('game-frame').src = GAMES[id];
+    document.getElementById('overlay').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeGame() {
+    document.getElementById('overlay').classList.remove('active');
+    document.getElementById('game-frame').src = '';
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGame(); });
+
+  function fitCanvas(cv) {
+    cv.width = cv.getBoundingClientRect().width || 400;
+  }
+
+  // Ping Pong animation
+  (function pingPong() {
+    const cv = document.getElementById('cv-ping');
+    fitCanvas(cv);
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const BR = 5, PW = 7, PH = 46;
+    let bx = W/2, by = H/2, vx = 2.6, vy = 1.9;
+    let ly = H/2 - PH/2, ry = H/2 - PH/2;
+
+    function tick() {
+      ctx.fillStyle = '#090B17';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.setLineDash([5, 9]);
+      ctx.strokeStyle = '#181C42';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H); ctx.stroke();
+      ctx.restore();
+
+      const g = ctx.createRadialGradient(bx, by, 0, bx, by, BR * 5);
+      g.addColorStop(0, 'rgba(245,166,35,0.4)');
+      g.addColorStop(1, 'rgba(245,166,35,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(bx, by, BR * 5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#F5A623';
+      ctx.beginPath(); ctx.roundRect(12, ly, PW, PH, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(W - 12 - PW, ry, PW, PH, 3); ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(bx, by, BR, 0, Math.PI * 2); ctx.fill();
+
+      bx += vx; by += vy;
+      ly += (by - ly - PH / 2) * 0.055;
+      ry += (by - ry - PH / 2) * 0.055;
+      ly = Math.max(0, Math.min(H - PH, ly));
+      ry = Math.max(0, Math.min(H - PH, ry));
+
+      if (by - BR <= 0 || by + BR >= H) vy *= -1;
+      if (bx - BR <= 12 + PW && by >= ly && by <= ly + PH && vx < 0) vx *= -1;
+      if (bx + BR >= W - 12 - PW && by >= ry && by <= ry + PH && vx > 0) vx *= -1;
+      if (bx < -BR) { bx = W / 2; by = H / 2; vx = Math.abs(vx); }
+      if (bx > W + BR) { bx = W / 2; by = H / 2; vx = -Math.abs(vx); }
+
+      requestAnimationFrame(tick);
+    }
+    tick();
+  })();
+
+  // Bumper Business animation
+  (function bumper() {
+    const cv = document.getElementById('cv-bump');
+    fitCanvas(cv);
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const palette = ['#F5A623', '#4FBFFF'];
+    const balls = Array.from({ length: 7 }, (_, i) => ({
+      x:  30 + Math.random() * (W - 60),
+      y:  28 + Math.random() * (H - 56),
+      vx: (Math.random() - 0.5) * 2.8,
+      vy: (Math.random() - 0.5) * 2.8,
+      r:  16 + Math.random() * 12,
+      c:  palette[i % 2],
+    }));
+
+    function tick() {
+      ctx.fillStyle = '#090B17';
+      ctx.fillRect(0, 0, W, H);
+
+      balls.forEach(b => {
+        const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 2.2);
+        g.addColorStop(0, b.c + '28');
+        g.addColorStop(1, b.c + '00');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 2.2, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = b.c;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.strokeStyle = b.c + '55';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.5, 0, Math.PI * 2); ctx.stroke();
+
+        b.x += b.vx; b.y += b.vy;
+        if (b.x - b.r < 0)  { b.x = b.r;     b.vx =  Math.abs(b.vx); }
+        if (b.x + b.r > W)  { b.x = W - b.r; b.vx = -Math.abs(b.vx); }
+        if (b.y - b.r < 0)  { b.y = b.r;     b.vy =  Math.abs(b.vy); }
+        if (b.y + b.r > H)  { b.y = H - b.r; b.vy = -Math.abs(b.vy); }
+      });
+
+      for (let i = 0; i < balls.length; i++) {
+        for (let j = i + 1; j < balls.length; j++) {
+          const a = balls[i], b = balls[j];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0 && dist < a.r + b.r) {
+            const nx = dx / dist, ny = dy / dist;
+            const ov = (a.r + b.r - dist) / 2;
+            a.x -= nx * ov; a.y -= ny * ov;
+            b.x += nx * ov; b.y += ny * ov;
+            const tmp = { vx: a.vx, vy: a.vy };
+            a.vx = b.vx; a.vy = b.vy;
+            b.vx = tmp.vx; b.vy = tmp.vy;
+          }
+        }
+      }
+
+      requestAnimationFrame(tick);
+    }
+    tick();
+  })();
+</script>
+</body>
+</html>
